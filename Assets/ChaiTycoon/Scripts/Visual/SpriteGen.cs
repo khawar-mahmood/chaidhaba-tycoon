@@ -119,9 +119,13 @@ namespace ChaiTycoon
             return tex;
         }
 
+        /// <summary>
+        /// A UI sprite of a painted texture. The pixels go into a shared UIPage (so the HUD's generated sprites
+        /// batch together) and the texture is destroyed: use a TexCached texture for anything a 3D material shows.
+        /// </summary>
         public static Sprite ToSprite(Texture2D tex, Vector4 border = default, float ppu = 100)
         {
-            return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), ppu, 0, SpriteMeshType.FullRect, border);
+            return UIPage.Add(tex, tex.name, border, ppu);
         }
 
         static Sprite Cached(string key, Func<Sprite> make)
@@ -190,7 +194,13 @@ namespace ChaiTycoon
 
         /// <summary>Thick white ring for radial fill (patience, tile progress).</summary>
         public static Sprite RingSprite(int size = 128, float thickness = 12) => Cached($"ring{size}_{thickness}", () =>
-            ToSprite(Paint(size, size, new[] { new Layer(Ring(new Vector2(size / 2f, size / 2f), size / 2f - thickness / 2f - 1, thickness / 2f), Color.white) }, 0)));
+            ToSprite(PaintRing(size, thickness)));
+
+        /// <summary>The same ring as a texture of its own, for the 3D floor marks (a material shows the whole texture).</summary>
+        public static Texture2D RingTexture(int size = 128, float thickness = 12) => TexCached($"ring{size}_{thickness}", () => PaintRing(size, thickness));
+
+        static Texture2D PaintRing(int size, float thickness) =>
+            Paint(size, size, new[] { new Layer(Ring(new Vector2(size / 2f, size / 2f), size / 2f - thickness / 2f - 1, thickness / 2f), Color.white) }, 0);
 
         public static Texture2D BlobTexture() => TexCached("blob", () =>
         {

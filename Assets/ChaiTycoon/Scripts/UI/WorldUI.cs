@@ -469,14 +469,18 @@ namespace ChaiTycoon
 
         /// <summary>
         /// "Hire a cook" card: only while Rafi stands on a station's ring and that station has no cook yet, popping
-        /// up over his head. The cook's face, what a cook does, and a price button (green when affordable).
+        /// up over his head. The cook's face, what a cook does, and two ways to hire: pay cash (green when
+        /// affordable), or watch an ad for a free one. The cash button means a level task asking for a cook never
+        /// depends on an ad being available (ad blockers, no fill).
         /// </summary>
         public class HireCookButton : Widget
         {
             readonly Station st;
-            readonly Image btn;
-            readonly Text cost;
+            readonly Image btn, cashBtn;
+            readonly Text cost, cashText;
             bool shown;
+            double shownCost = -1;
+            bool shownAfford, shownReady = true;
 
             public HireCookButton(WorldUI ui, Station station)
             {
@@ -501,24 +505,18 @@ namespace ChaiTycoon
                 Skin.At(sub.rectTransform, 103, 52, 205, 26);
                 sub.resizeTextForBestFit = true; sub.resizeTextMinSize = 9; sub.resizeTextMaxSize = 13;
                 sub.horizontalOverflow = HorizontalWrapMode.Wrap;
-                // a cook is free for a rewarded ad: the green button carries the TV icon and "Watch ad"
-                var b = UIKit.Button(rt, Pal.Parrot, null, Click);
-                Skin.At((RectTransform)b.transform, 114, 88, 123, 45);
+                // two buttons side by side under the text: the cash price (green, coin icon) and a free cook for a
+                // rewarded ad (blue, TV icon)
+                var cb = UIKit.Button(rt, Pal.Parrot, null, ClickCash);
+                Skin.At((RectTransform)cb.transform, 103, 88, 100, 45);
+                cashBtn = cb.GetComponent<Image>();
+                cashText = ButtonContent(cb.transform, SpriteGen.Icon("coin"), "");
+
+                var b = UIKit.Button(rt, Pal.Teal, null, Click);
+                Skin.At((RectTransform)b.transform, 208, 88, 100, 45);
                 btn = b.GetComponent<Image>();
+                cost = ButtonContent(b.transform, SpriteGen.Icon("tv"), "Free");
                 SetPrice(true);
-                var tv = UIKit.Image(b.transform, SpriteGen.Icon("tv"), Color.white, "tv");
-                tv.preserveAspect = true;
-                UIKit.Place(tv.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(7, 1), new Vector2(20, 20));
-                // shrinks to fit inside the button (it's only 123 wide)
-                cost = Skin.ButtonLabel(b.transform, "Watch ad", 15, 1f);
-                UIKit.Stretch(cost.rectTransform, 0);
-                cost.rectTransform.offsetMin = new Vector2(29, 4);
-                cost.rectTransform.offsetMax = new Vector2(-8, -4);
-                cost.horizontalOverflow = HorizontalWrapMode.Wrap;
-                cost.verticalOverflow = VerticalWrapMode.Truncate;
-                cost.resizeTextForBestFit = true;
-                cost.resizeTextMinSize = 9;
-                cost.resizeTextMaxSize = 15;
                 // on the open floor in front of the ring (towards the counters), hanging below it: never over the stove,
                 // its cooking food or Rafi
                 anchor = () => st.PickupPos + new Vector3(0, 0, -0.75f);
@@ -526,12 +524,39 @@ namespace ChaiTycoon
                 Visible = false;
             }
 
-            /// <summary>The card's own green button (UIv2), grey while an ad is already playing.</summary>
-            void SetPrice(bool affordable)
+            /// <summary>An icon on the left and a label that shrinks to fit (the buttons are only 100 px wide).</summary>
+            static Text ButtonContent(Transform b, Sprite icon, string label)
             {
-                var green = Skin.Get("cook_price");
-                if (affordable && green != null) { btn.sprite = green; btn.type = Image.Type.Simple; btn.color = Color.white; }
-                else UIKit.Paint(btn, affordable ? Pal.Parrot : Pal.ButtonGrey);
+                ((Image)b.GetComponent<Image>()).pixelsPerUnitMultiplier = 1.6f;   // thinner 9-slice edges on a small button
+                var ic = UIKit.Image(b, icon, Color.white, "icon");
+                ic.preserveAspect = true;
+                UIKit.Place(ic.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(6, 1), new Vector2(20, 20));
+                var t = Skin.ButtonLabel(b, label, 16, 1f);
+                UIKit.Stretch(t.rectTransform, 0);
+                t.rectTransform.offsetMin = new Vector2(26, 4);
+                t.rectTransform.offsetMax = new Vector2(-5, -4);
+                t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                t.verticalOverflow = VerticalWrapMode.Truncate;
+                t.resizeTextForBestFit = true;
+                t.resizeTextMinSize = 10;
+                t.resizeTextMaxSize = 16;
+                return t;
+            }
+
+            /// <summary>The ad button: blue, grey while an ad is already playing.</summary>
+            void SetPrice(bool ready)
+            {
+                UIKit.Paint(btn, ready ? Pal.Teal : Pal.ButtonGrey);
+                btn.pixelsPerUnitMultiplier = 1.6f;
+            }
+
+            void ClickCash()
+            {
+                var loc = Game.I.Loc;
+                if (st != null && loc.HireCook(st)) { Game.I.Fx.Confetti(st.transform.position + Vector3.up * 1.5f, 10); return; }
+                if (rt) Tw.Punch(rt, 0.15f, 0.25f, true);
+                if (loc != null && Game.I.S.cash < loc.CookCost)
+                    Game.I.Hud.Toast($"Need {Fmt.Cash(System.Math.Ceiling(loc.CookCost - Game.I.S.cash))} more, or watch an ad", "coin");
             }
 
             void Click()
@@ -555,7 +580,19 @@ namespace ChaiTycoon
                 if (Visible && !shown) Tw.PopIn(rt, 0.25f, true);
                 shown = Visible;
                 if (!Visible) return;
-                SetPrice(!WebBridge.AdPlaying);
+                bool ready = !WebBridge.AdPlaying;
+                if (ready != shownReady) { shownReady = ready; SetPrice(ready); }   // repaint only on change: no canvas rebuild every frame
+                // the cash button: its price, green when the player can pay it
+                double c = loc.CookCost;
+                bool afford = Game.I.S.cash >= c;
+                if (c != shownCost || afford != shownAfford)
+                {
+                    shownCost = c;
+                    shownAfford = afford;
+                    cashText.text = Fmt.Cash(c);
+                    UIKit.Paint(cashBtn, afford ? Pal.Parrot : Pal.ButtonGrey);
+                    cashBtn.pixelsPerUnitMultiplier = 1.6f;
+                }
             }
         }
 

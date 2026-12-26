@@ -52,7 +52,6 @@ namespace ChaiTycoon
                 toggle();
                 Game.I.RequestSave();
                 Refresh();
-                Game.I.Hud.RefreshMute();
                 Tw.Punch(hit.transform, 0.06f, 0.18f, true);
             });
             icon = UIKit.Image(hit.transform, null, Color.white, "icon");

@@ -76,7 +76,7 @@ namespace ChaiTycoon
             tray.localPosition = kit ? new Vector3(meta[0], meta[1], meta[2])
                 : art ? new Vector3(0.14f, 0.98f, -0.38f) : new Vector3(0.14f, 1.03f, -0.36f);
             st.TrayOrigin = tray;
-            st.hot = Hotspot.Attach(Models.AlphaQuad("pickupMark", go.transform, SpriteGen.RingSprite(128, 10).texture, new Vector3(0, 0.02f, -1.55f), new Vector2(1.35f, 1.35f), Pal.WithA(Color.white, 0.45f), false), Pal.Marigold);
+            st.hot = Hotspot.Attach(Models.AlphaQuad("pickupMark", go.transform, SpriteGen.RingTexture(128, 10), new Vector3(0, 0.02f, -1.55f), new Vector2(1.35f, 1.35f), Pal.WithA(Color.white, 0.45f), false), Pal.Marigold);
             Zones.Add(st);
             st.stationTag = Game.I.WUI.AddStationTag(st);
             st.hireCook = Game.I.WUI.AddHireCook(st);

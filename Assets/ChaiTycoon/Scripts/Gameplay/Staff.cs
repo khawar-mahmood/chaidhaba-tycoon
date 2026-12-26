@@ -47,7 +47,7 @@ namespace ChaiTycoon
             s.Stack.rig = s.Rig;
             s.RefreshStats();
 
-            var ringTex = SpriteGen.RingSprite(128, 14).texture;
+            var ringTex = SpriteGen.RingTexture(128, 14);
             s.ringRenderer = Models.AlphaQuad("staffRing", loc.transform, ringTex, Vector3.zero, new Vector2(1.2f, 1.2f), Pal.WithA(Models.StaffCapColor(role), 0.5f), false);
             s.ring = s.ringRenderer.transform;
             s.zzz = Game.I.WUI.AddZzz(s.Rig.headTop);

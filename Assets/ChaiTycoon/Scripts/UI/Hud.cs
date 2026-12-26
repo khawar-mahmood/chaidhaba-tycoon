@@ -34,31 +34,8 @@ namespace ChaiTycoon
         Text hintBoxText; Image hintIcon; RectTransform uiHandTarget; float uiHandT;
 
         // buttons
-        Button upgradesBtn, hrBtn, mapBtn, settingsBtn, pauseBtn, muteBtn;
-        Image muteIcon;
+        Button upgradesBtn, hrBtn, mapBtn, settingsBtn, pauseBtn;
         bool firstSaleDone;
-
-        void ToggleMute()
-        {
-            var s = Game.I.S;
-            bool mute = s.sfx || s.music;
-            s.sfx = s.music = !mute;
-            Synth.I.SfxOn = s.sfx;
-            Synth.I.MusicOn = s.music;
-            Game.I.RequestSave();
-            RefreshMute();
-            if (Settings.IsOpen) Settings.Refresh();
-        }
-
-        /// <summary>Speaker icon on the mute button: the painted sound / sound-off icon when the skin has them.</summary>
-        public void RefreshMute()
-        {
-            if (!muteIcon) return;
-            bool on = Game.I.S.sfx || Game.I.S.music;
-            var painted = Skin.Get(on ? "icon_sound" : "icon_sound_off");
-            muteIcon.sprite = painted != null ? painted : SpriteGen.Icon("speaker");
-            muteIcon.color = painted != null || on ? Color.white : new Color(1, 1, 1, 0.4f);
-        }
 
         /// <summary>The very first customer served: a small party, so the loop clicks.</summary>
         void OnCustomerServed(Customer c)
@@ -454,7 +431,8 @@ namespace ChaiTycoon
 
         void BuildButtons()
         {
-            // pause and settings: the painted round buttons, top right
+            // pause and settings: the painted round buttons, top right (no separate mute button: Settings has the
+            // sound and music toggles)
             if (Skin.On)
             {
                 settingsBtn = Skin.SpriteButton(root, "btn_settings", () => Settings.Open());
@@ -467,11 +445,6 @@ namespace ChaiTycoon
                 settingsBtn = UIKit.IconButton(root, SpriteGen.Icon("gear"), Pal.Hex("#7A6A80"), () => Settings.Open());
                 UIKit.TopRight((RectTransform)settingsBtn.transform, 18, 18, 66, 66);
             }
-            // one-tap mute (sound and music together) beside pause; Settings still has the separate toggles
-            muteBtn = UIKit.IconButton(root, SpriteGen.Icon("speaker"), Pal.Teal, ToggleMute, 0.7f);
-            UIKit.TopRight((RectTransform)muteBtn.transform, Skin.On ? 203 : 172, Skin.On ? 21 : 18, 60, 60);
-            muteIcon = muteBtn.transform.Find("icon").GetComponent<Image>();
-            RefreshMute();
 
             mapBtn = UIKit.IconButton(root, SpriteGen.Icon("map"), Pal.Teal, () => Map.Open());
             UIKit.TopRight((RectTransform)mapBtn.transform, Skin.On ? 28 : 96, Skin.On ? 100 : 18, 66, 66);

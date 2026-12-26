@@ -269,7 +269,10 @@ namespace ChaiTycoon
         /// <summary>Stage 1 dressed with the Blender art: environment mesh, back wall, greenery and signs.</summary>
         void BuildStallArt()
         {
-            ArtLib.Obj("Env_Stage1", world, false);
+            // everything placed here stays put for the whole run, so it's merged into a few meshes at the end
+            var statics = new List<GameObject>();
+            var env = ArtLib.Obj("Env_Stage1", world, false);
+            if (env) statics.Add(env);
             foreach (var e in ArtLib.Layout("Stage1") ?? new List<ArtLib.Entry>())
             {
                 if (managedArt.Contains(e.name)) continue;
@@ -282,7 +285,12 @@ namespace ChaiTycoon
                 go.transform.rotation = Quaternion.Euler(0, e.rotY, 0);
                 go.transform.localScale = Vector3.one * e.scale;
                 if (e.name.StartsWith("Kit")) AddPropCollider(go, e.name);
+                // ground cover: its shadow is a few pixels, but it was drawn again into every shadow cascade
+                if (e.name == "KitGrass" || e.name == "GrassTuft")
+                    go.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                statics.Add(go);
             }
+            StaticMerge.Merge(world, statics, "yard");
             // the stone walls get their colliders from AddPropCollider; this keeps the back edge closed regardless
             AddCollider(new Vector3(0, 1, 7.9f), new Vector3(19f, 2, 0.4f));
         }

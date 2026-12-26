@@ -6,13 +6,30 @@ namespace ChaiTycoon
     /// <summary>
     /// First-time user experience. Follows the current level task and shows exactly what to do next:
     /// a bouncing floor arrow, a one-line instruction in the guide panel, a camera nudge when the target
-    /// changes, and a tapping hand on UI buttons. The first levels are fully guided; later ones only
-    /// guide when the player seems stuck or taps a task. New mechanics get a one-time tip when they
+    /// changes, and a tapping hand on UI buttons. The first levels are fully guided; later ones guide
+    /// every new task for a few seconds, always guide tasks about a particular place (build, hire, upgrade,
+    /// rickshaws, tables), and otherwise only when the player seems stuck or taps a task. New mechanics get a one-time tip when they
     /// first appear (rickshaws, tables, staff, tea leaves, stars, offers).
     /// </summary>
     public class Guide : MonoBehaviour
     {
         const int FullyGuidedLevels = 5;
+        // after the fully guided levels: a task that just appeared is pointed at for this long, and tasks about one
+        // particular place or button (build, hire, upgrade, rickshaws, tables, expand) always are, since those bring
+        // in something new; the everyday "serve / earn" tasks only guide when the player stands idle
+        const float NewTaskGuideSeconds = 8f;
+        string lastTaskKey;
+        float taskAge;
+
+        static bool NeedsPlace(TaskCfg t)
+        {
+            if (t == null) return false;
+            switch (t.type)
+            {
+                case "build": case "hire": case "expand": case "upgrade": case "serveType": return true;
+                default: return false;
+            }
+        }
 
         Transform arrow;
         bool billboard;
@@ -60,7 +77,7 @@ namespace ChaiTycoon
                 if (r == "waiter" && Game.I.Loc.HelperCount <= 1)
                 {
                     Queue("waiter", "Your helper serves that queue for you. Upgrade helpers here!", "staff", null, () => Game.I.Hud.StaffButtonRect);
-                    Queue("cook", "Stand at a stove, then tap Hire a cook: a cook keeps it cooking on its own.", "staff", Game.I.Loc.Stations.Count > 0 ? Game.I.Loc.Stations[0].transform.position : (Vector3?)null);
+                    Queue("cook", "Stand at a stove to hire a cook, for cash or free with an ad: it keeps cooking on its own.", "staff", Game.I.Loc.Stations.Count > 0 ? Game.I.Loc.Stations[0].transform.position : (Vector3?)null);
                 }
                 if (r == "cook") Queue("cookHired", "That station now cooks by itself. Hire a cook for each station!", "staff", null);
             };
@@ -136,7 +153,10 @@ namespace ChaiTycoon
             {
                 int idx = focusTimer > 0 && focusIndex >= 0 && prog.IsActive(focusIndex) ? focusIndex : prog.GuideIndex();
                 var task = prog.Task(idx);
-                bool guided = prog.LevelIndex < FullyGuidedLevels && g.S.location == 1;
+                var taskKey = prog.LevelIndex + ":" + idx;
+                if (taskKey != lastTaskKey) { lastTaskKey = taskKey; taskAge = 0; }
+                taskAge += dt;
+                bool guided = (prog.LevelIndex < FullyGuidedLevels && g.S.location == 1) || NeedsPlace(task) || taskAge < NewTaskGuideSeconds;
                 bool stuck = g.Player.IdleTime > 6f;
                 if (task != null && (guided || stuck || focusTimer > 0))
                 {
@@ -238,9 +258,11 @@ namespace ChaiTycoon
                         if (d < bestD) { bestD = d; best = st; }
                     }
                     if (best == null) break;
-                    // a cook costs a rewarded ad, not cash
+                    // the card at the stove hires for cash, or free for a rewarded ad
                     target = best.PickupPos;
-                    hint = $"Stand at the {StationName(best)} and tap <color=#1B6DB3>Watch ad</color> for a free cook";
+                    hint = g.S.cash >= loc.CookCost
+                        ? $"Stand at the {StationName(best)} and hire a cook for <color=#1B6DB3>{Fmt.Cash(loc.CookCost)}</color>, or free with an ad"
+                        : $"Stand at the {StationName(best)}: hire a cook free with an ad, or earn {Fmt.Cash(System.Math.Ceiling(loc.CookCost - g.S.cash))} more";
                     break;
                 }
                 case "build":

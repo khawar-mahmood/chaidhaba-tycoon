@@ -35,7 +35,7 @@ namespace ChaiTycoon
             sp.Kind = kind;
             sp.DropPos = drop;
             sp.Pile = pile;
-            sp.hot = Hotspot.Attach(Models.AlphaQuad("dropMark", go.transform, SpriteGen.RingSprite(128, 10).texture, new Vector3(0, 0.02f, 0), new Vector2(1.3f, 1.3f), Pal.WithA(Color.white, 0.45f), false), Pal.Parrot);
+            sp.hot = Hotspot.Attach(Models.AlphaQuad("dropMark", go.transform, SpriteGen.RingTexture(128, 10), new Vector3(0, 0.02f, 0), new Vector2(1.3f, 1.3f), Pal.WithA(Color.white, 0.45f), false), Pal.Parrot);
             sp.ringLabel = kind == "counter"
                 ? Game.I.WUI.AddRingLabel(() => sp.DropPos + new Vector3(0, 0, -2.05f), label ?? "Serve", () => sp.Open)   // under the counter's front edge, where customers queue
                 : Game.I.WUI.AddRingLabel(() => sp.DropPos + new Vector3(0, 0, -0.7f), kind == "rickshaw" ? "Rickshaw" : kind, () => sp.Open);

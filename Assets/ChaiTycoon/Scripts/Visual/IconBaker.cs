@@ -123,20 +123,19 @@ namespace ChaiTycoon
             go.transform.SetParent(oldParent, true);
             go.transform.position = oldPos;
 
-            var tex = Downsample(big);
+            var px = Downsample(big);
             UnityEngine.Object.Destroy(big);
-            var sprite = Sprite.Create(tex, new Rect(0, 0, OutSize, OutSize), new Vector2(0.5f, 0.5f), 100);
-            sprite.name = key;
+            // onto a shared UIPage with the other generated UI sprites, so the icons batch with them
+            var sprite = UIPage.Add(px, OutSize, OutSize, key);
             cache[key] = sprite;
             return sprite;
         }
 
         /// <summary>2x2 box downsample; keys out the magenta background when the pipeline drops alpha.</summary>
-        static Texture2D Downsample(Texture2D big)
+        static Color32[] Downsample(Texture2D big)
         {
             var src = big.GetPixels32();
             bool alphaKept = src[0].a < 128; // corner should be transparent background
-            var outTex = new Texture2D(OutSize, OutSize, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
             var dst = new Color32[OutSize * OutSize];
             int f = RenderSize / OutSize;
             for (int y = 0; y < OutSize; y++)
@@ -156,9 +155,7 @@ namespace ChaiTycoon
                 if (a > 0.001f) dst[y * OutSize + x] = new Color32((byte)(r / a), (byte)(g / a), (byte)(bl / a), (byte)(255 * a / n));
                 else dst[y * OutSize + x] = new Color32(0, 0, 0, 0);
             }
-            outTex.SetPixels32(dst);
-            outTex.Apply();
-            return outTex;
+            return dst;
         }
     }
 }

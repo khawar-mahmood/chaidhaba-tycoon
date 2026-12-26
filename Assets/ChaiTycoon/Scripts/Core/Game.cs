@@ -54,6 +54,16 @@ namespace ChaiTycoon
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { I = null; SpeedMultiplier = 1f; }
 
+        /// <summary>Editor/test hook: render with the phone settings on a desktop.</summary>
+        public static bool ForcePhoneGraphics;
+
+        /// <summary>
+        /// Phones (the Android build, or the web game on a phone) render without the costliest GPU work: the desktop
+        /// look ran at ~7 fps on an Adreno 610 phone (Snapdragon 680, 2400x1080), GPU-bound, which also made the
+        /// joystick feel ~150-450 ms late.
+        /// </summary>
+        public static bool PhoneGraphics => ForcePhoneGraphics || Application.isMobilePlatform || WebBridge.IsMobile;
+
         /// <summary>Everything is built and the game is running (false while the loading screen is up).</summary>
         public bool Booted { get; private set; }
         LoadingScreen loading;
@@ -148,11 +158,12 @@ namespace ChaiTycoon
             var data = cam.GetComponent<UniversalAdditionalCameraData>();
             if (data == null) data = cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
             // the reference look: real sun shadows, ambient occlusion (renderer feature) and warm colour grading
+            bool phone = PhoneGraphics;
             data.renderPostProcessing = true;
-            data.renderShadows = true;
+            data.renderShadows = false;
             data.antialiasing = AntialiasingMode.None;
-            cam.allowHDR = true;
-            cam.allowMSAA = true;
+            cam.allowHDR = !phone;       // phones: 8-bit targets (half the bandwidth); the grade and bloom still apply
+            cam.allowMSAA = !phone;      // phones: no MSAA (their screens are ~400 dpi, the edges barely show)
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.fieldOfView = 35f;
             cam.nearClipPlane = 1f;
@@ -161,10 +172,20 @@ namespace ChaiTycoon
 
             if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
             {
-                urp.msaaSampleCount = 4;
+                urp.msaaSampleCount = phone ? 1 : 2;     // 4x cost ~3 ms of GPU a frame on integrated graphics (Intel HD 530)
                 urp.renderScale = 1f;
-                urp.supportsHDR = true;
+                urp.supportsHDR = !phone;
                 urp.shadowDistance = 45f;
+                if (phone)
+                {
+                    urp.mainLightShadowmapResolution = 1024;
+                    // ambient occlusion was the single biggest GPU cost measured (a depth pass plus a full-screen
+                    // blur); phones go without it
+                    foreach (var rd in urp.rendererDataList)
+                        if (rd != null)
+                            foreach (var f in rd.rendererFeatures)
+                                if (f != null && f.GetType().Name == "ScreenSpaceAmbientOcclusion") f.SetActive(false);
+                }
             }
 
             foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
@@ -174,13 +195,16 @@ namespace ChaiTycoon
                 Sun = new GameObject("Sun").AddComponent<Light>();
                 Sun.type = LightType.Directional;
             }
-            Sun.shadows = LightShadows.Soft;
+            Sun.shadows = SunShadows;
             // late-afternoon sun from the back left: shadows fall towards the bottom right of the screen
             Sun.transform.rotation = Quaternion.Euler(42, 132, 0);
             RenderSettings.sun = Sun;
-            QualitySettings.shadows = UnityEngine.ShadowQuality.All;
+            QualitySettings.shadows = UnityEngine.ShadowQuality.Disable;
             PostFX.Ensure();
         }
+
+        /// <summary>Shadows are turned off everywhere.</summary>
+        static LightShadows SunShadows => LightShadows.None;
 
         public void ApplyMood(int location) => ApplyMood(location, Sun, Camera.main);
 
@@ -201,7 +225,7 @@ namespace ChaiTycoon
                 sun.color = key;
                 sun.intensity = 1.35f;
                 // the props use the standard Lit shader: real sun shadows on them and the ground
-                sun.shadows = LightShadows.Soft;
+                sun.shadows = SunShadows;
                 sun.shadowStrength = 0.82f;
                 sun.shadowBias = 0.05f; sun.shadowNormalBias = 0.4f;
             }

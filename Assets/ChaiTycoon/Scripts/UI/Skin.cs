@@ -1,14 +1,17 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.U2D;
 using UnityEngine.UI;
 
 namespace ChaiTycoon
 {
     /// <summary>
-    /// The painted UI from the mockups (Assets/UI/slicing), copied to Resources/UISkin by
+    /// The painted UI from the mockups (Assets/UI/slicing), copied to ChaiTycoon/UISkin by
     /// Art/UI/copy_ui_skin.ps1. The pieces are drawn for 1920x1080 and the HUD canvas is 1280x720, so every
-    /// sprite is made at 150 pixels per unit (2/3 size on the canvas). Pieces that stretch get 9-slice borders
-    /// here. Without the folder the HUD falls back to the generated SpriteGen shapes.
+    /// sprite is 150 pixels per unit (2/3 size on the canvas). Pieces that stretch get the 9-slice borders listed
+    /// here. The editor imports them as sprites with these settings and packs them into Resources/UISkin (a sprite
+    /// atlas, Chai/Rebuild UI Atlas); the big panels and the arrow stay loose in Resources/UISkinLoose. Without
+    /// either the HUD falls back to the generated SpriteGen shapes.
     /// </summary>
     public static class Skin
     {
@@ -44,6 +47,23 @@ namespace ChaiTycoon
         // a few pieces go by another name
         static readonly Dictionary<string, string> Alias = new Dictionary<string, string> { { "btn_green", "btn_price" } };
 
+        /// <summary>The 9-slice border of a file in Resources/UISkin (the editor's UISkinImport bakes it into the sprite).</summary>
+        public static Vector4 BorderForFile(string file)
+        {
+            foreach (var kv in Borders)
+            {
+                var f = Alias.TryGetValue(kv.Key, out var a) ? a : kv.Key;
+                if (f == file) return kv.Value;
+            }
+            return Vector4.zero;
+        }
+
+        /// <summary>
+        /// Files kept out of the UI atlas: the big full-screen panels (each is drawn on its own anyway, and they would
+        /// spill the atlas onto more pages) and the arrow, whose whole texture the guide puts on a 3D quad.
+        /// </summary>
+        public static bool KeepOutOfAtlas(string file) => file.StartsWith("panel_") || file == "arrow";
+
         static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
         static bool? on;
 
@@ -54,17 +74,17 @@ namespace ChaiTycoon
         {
             if (cache.TryGetValue(name, out var s)) return s;
             var file = Alias.TryGetValue(name, out var a) ? a : name;
-            var tex = Resources.Load<Texture2D>("UISkin/" + file);
-            if (tex != null)
-            {
-                tex.wrapMode = TextureWrapMode.Clamp;
-                Borders.TryGetValue(name, out var b);
-                s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), PPU, 0, SpriteMeshType.FullRect, b);
-                s.name = name;
-            }
+            // the pieces are imported as sprites (borders and 150 PPU from UISkinImport) and packed into the UISkin
+            // atlas, so the HUD's images share one texture and batch together instead of one draw call per piece;
+            // the panels and the arrow are loose sprites
+            if (atlas == null) atlas = Resources.Load<SpriteAtlas>("UISkin");
+            if (atlas != null) s = atlas.GetSprite(file);
+            if (s == null) s = Resources.Load<Sprite>("UISkinLoose/" + file);
             cache[name] = s;
             return s;
         }
+
+        static SpriteAtlas atlas;
 
         /// <summary>A piece's natural size on the 1280x720 canvas.</summary>
         public static Vector2 Size(string name)
@@ -168,6 +188,6 @@ namespace ChaiTycoon
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { cache.Clear(); on = null; }
+        static void ResetStatics() { cache.Clear(); on = null; atlas = null; }
     }
 }

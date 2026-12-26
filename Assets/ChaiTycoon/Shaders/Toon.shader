@@ -66,7 +66,11 @@ Shader "Chai/Toon"
         Pass
         {
             Name "Outline"
-            Tags { "LightMode"="SRPDefaultUnlit" }
+            // Not SRPDefaultUnlit: a second pass in the opaque draw is drawn object by object right after the
+            // first, which breaks SRP batching (2 SetPass calls per toon object). The renderers' "Chai Outlines"
+            // RenderObjects feature draws every outline in one batch after the opaques instead (same picture: the
+            // hull is depth tested against the finished opaque depth).
+            Tags { "LightMode"="ChaiOutline" }
             Cull Front
             ZWrite On
             HLSLPROGRAM

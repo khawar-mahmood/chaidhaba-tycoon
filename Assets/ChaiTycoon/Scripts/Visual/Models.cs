@@ -44,6 +44,7 @@ namespace ChaiTycoon
 
         // ---------------- skinned crowd models: Mixamo-rigged, legacy clips idle / walk / run / sit ----------------
         Animation anim;
+        Renderer[] skins;
         Transform model, hips, upArmL, upArmR, foreArmL, foreArmR, handL, handR, upLegL, upLegR, kneeL, kneeR;
         string playing;
         float hipRest;
@@ -57,9 +58,12 @@ namespace ChaiTycoon
             anim = a;
             model = m;
             info = m.GetComponent<CrowdRigInfo>();
+            skins = m.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             if (anim)
             {
-                anim.cullingType = AnimationCullingType.AlwaysAnimate;   // the hip shift below is added every frame
+                // off-screen characters don't animate (most of the crowd's cost). LateUpdate skips its hip shift and
+                // bone posing on the same frames, so the += below never piles up on bones the clip didn't rewrite.
+                anim.cullingType = skins.Length > 0 ? AnimationCullingType.BasedOnRenderers : AnimationCullingType.AlwaysAnimate;
                 foreach (AnimationState s in anim) s.wrapMode = WrapMode.Loop;
             }
             Transform Find(string bone)
@@ -124,10 +128,17 @@ namespace ChaiTycoon
             vis.localScale = new Vector3(1f / Mathf.Sqrt(Mathf.Max(0.3f, s)), s, 1f / Mathf.Sqrt(Mathf.Max(0.3f, s)));
         }
 
+        bool SkinVisible()
+        {
+            foreach (var r in skins) if (r && r.isVisible) return true;
+            return false;
+        }
+
         /// <summary>After the animation: arms forward while carrying, a wave or a cheer, and a seated pose.</summary>
         void LateUpdate()
         {
             if (!Skinned) return;
+            if (anim.cullingType == AnimationCullingType.BasedOnRenderers && !SkinVisible()) return;   // the clip was culled this frame too
             // shared clips carry Rafi's (or the cook's) hip height: move the hips to this model's own
             if (info && hips && playing != null) hips.localPosition += info.ShiftFor(playing);
             var right = transform.right; var fwd = transform.forward;

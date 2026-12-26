@@ -86,7 +86,7 @@ namespace ChaiTycoon
             }
 
             // white floor ring where you stand to serve, same as the counter
-            t.hot = Hotspot.Attach(Models.AlphaQuad("serveMark", go.transform, SpriteGen.RingSprite(128, 10).texture, new Vector3(0, 0.02f, -1.75f), new Vector2(1.3f, 1.3f), Pal.WithA(Color.white, 0.45f), false), Pal.TruckPink);
+            t.hot = Hotspot.Attach(Models.AlphaQuad("serveMark", go.transform, SpriteGen.RingTexture(128, 10), new Vector3(0, 0.02f, -1.75f), new Vector2(1.3f, 1.3f), Pal.WithA(Color.white, 0.45f), false), Pal.TruckPink);
             t.ringLabel = Game.I.WUI.AddRingLabel(() => t.ServePos + new Vector3(0, 0, -0.72f), "Table");
             t.Pile = CashPile.Create(go.transform, pos + new Vector3(halfW - 0.22f, t.TopY, 0.05f), pos + new Vector3(halfW - 0.4f, 0, -1.7f));
             Zones.Add(t);

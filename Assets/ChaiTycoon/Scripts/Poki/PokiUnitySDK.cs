@@ -1,4 +1,4 @@
-﻿// =======================================
+// =======================================
 // Poki SDK Wrapper for Unity WebGL
 // Copyright Poki 2024
 // =======================================
@@ -19,6 +19,7 @@ public class PokiUser {
 }
 
 public class PokiUnitySDK : MonoBehaviour {
+#if UNITY_WEBGL && !UNITY_EDITOR
 	[DllImport("__Internal")]
 	private static extern void JS_PokiSDK_initPokiBridge(string instanceName);
 	[DllImport("__Internal")]
@@ -65,6 +66,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	private static extern void JS_PokiSDK_getToken();
 	[DllImport("__Internal")]
 	private static extern void JS_PokiSDK_login();
+#endif
 
 	private static PokiUnitySDK _instance;
 	public static PokiUnitySDK Instance {
@@ -131,7 +133,7 @@ public class PokiUnitySDK : MonoBehaviour {
  	public loginRejectedDelegate loginRejectedCallback;
 
 	public void init(){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: Initializing");
 		if (_initializing || _ready) {
 			throw new PokiException ("PokiUnitySDK is already initializing");
@@ -150,7 +152,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public bool isAdBlocked(){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: isAdBlocked");
 		return false;
 		#else
@@ -159,7 +161,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public string getLanguage(){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: getLanguage");
 		return "";
 		#else
@@ -168,7 +170,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public void gameLoadingStart(){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: gameLoadingStart");
 		#else
 		JS_PokiSDK_gameLoadingStart();
@@ -176,7 +178,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public void gameLoadingFinished (){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: gameLoadingFinished");
 		#else
 		JS_PokiSDK_gameLoadingFinished();
@@ -184,7 +186,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public void customEvent (string eventNoun, string eventVerb, ScriptableObject eventData){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: customEvent");
 		#else
 		JS_PokiSDK_customEvent(eventNoun, eventVerb, JsonUtility.ToJson(eventData ,true));
@@ -192,7 +194,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 	
 	public void measure (string category, string what = "", string action = "") {
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log($"PokiUnitySDK: measure({category}, {what}, {action})");
 		#else
 		JS_PokiSDK_measure(category, what, action);
@@ -201,7 +203,7 @@ public class PokiUnitySDK : MonoBehaviour {
 
 	public void shareableURL(ScriptableObject urlParams)
 	{
-#if UNITY_EDITOR
+#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: shareableURL");
 #else
 		JS_PokiSDK_shareableURL(JsonUtility.ToJson(urlParams, true));
@@ -209,7 +211,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public string getURLParam (string name){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: getURLParam "+name);
 		return "";
 		#else
@@ -218,7 +220,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public string openExternalLink (string link){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: openExternalLink "+link);
 		return "";
 		#else
@@ -227,7 +229,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public void gameplayStart() {
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: gameplayStart");
 		#else
 		JS_PokiSDK_gameplayStart();
@@ -235,7 +237,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public void gameplayStop() {
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: gameplayStop");
 		#else
 		JS_PokiSDK_gameplayStop();
@@ -244,7 +246,7 @@ public class PokiUnitySDK : MonoBehaviour {
 
 	public void commercialBreak() {
 		isShowingAd = true;
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: commercialBreak");
 		commercialBreakCompleted();
 		#else
@@ -258,7 +260,7 @@ public class PokiUnitySDK : MonoBehaviour {
 
 	public void rewardedBreak(string size = ""){
 		isShowingAd = true;
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: rewardedBreak");
 		rewardedBreakCompleted("true");
 		#else
@@ -271,7 +273,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public void displayAd(string identifier, string size, string top, string left){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: displayAd with identifier:"+identifier+", size:"+size+" top:"+top+" left:"+left);
 		#else
 		string[] availableSizes = {"970x250", "300x250", "728x90", "160x600", "320x50"};
@@ -292,7 +294,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public void destroyAd(string identifier){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: destroyAd with identifier:"+identifier);
 		#else
 		JS_PokiSDK_destroyAd(identifier);
@@ -300,7 +302,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public void logError(string error){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: logError");
 		#else
 		JS_PokiSDK_logError(error);
@@ -308,7 +310,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public void movePill(double topPercent, double topPx){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: movePill");
 		#else
 		JS_PokiSDK_movePill(topPercent, topPx);
@@ -316,7 +318,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public void getUser(){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: getUser");
 		#else
 		JS_PokiSDK_getUser();
@@ -324,7 +326,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public void getToken(){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: getToken");
 		#else
 		JS_PokiSDK_getToken();
@@ -332,7 +334,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public void login(){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: login");
 		#else
 		JS_PokiSDK_login();
@@ -354,7 +356,7 @@ public class PokiUnitySDK : MonoBehaviour {
 
 	public void commercialBreakCompleted(){
 		isShowingAd = false;
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: commercialBreak completed");
 		#else
 		commercialBreakCallBack();
@@ -363,7 +365,7 @@ public class PokiUnitySDK : MonoBehaviour {
 
 	public void rewardedBreakCompleted(string withReward){
 		isShowingAd = false;
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: rewardedBreak completed, received reward:"+withReward);
 		#else
 		rewardedBreakCallBack((withReward == "true"));
@@ -371,7 +373,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public void shareableURLResolved(string url){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: shareableURL resolved, received url:"+url);
 		#else
 		shareableURLResolvedCallback(url);
@@ -379,7 +381,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public void shareableURLRejected(){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: shareableURL rejected");
 		#else
 		shareableURLRejectedCallback();
@@ -387,7 +389,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public void getUserResolved(string json){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: getUser resolved, received json:"+json);
 		#else
 		PokiUser user;
@@ -397,7 +399,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public void getUserRejected(){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: getUser rejected");
 		#else
 		getUserRejectedCallback();
@@ -405,7 +407,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public void getTokenResolved(string token){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: getToken resolved, received token:"+token);
 		#else
 		getTokenResolvedCallback(token);
@@ -413,7 +415,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public void getTokenRejected(){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: getToken rejected");
 		#else
 		getTokenRejectedCallback();
@@ -421,7 +423,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public void loginResolved(){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: login resolved");
 		#else
 		loginResolvedCallback();
@@ -429,7 +431,7 @@ public class PokiUnitySDK : MonoBehaviour {
 	}
 
 	public void loginRejected(){
-		#if UNITY_EDITOR
+		#if !UNITY_WEBGL || UNITY_EDITOR
 		Debug.Log("PokiUnitySDK: login rejected");
 		#else
 		loginRejectedCallback();
